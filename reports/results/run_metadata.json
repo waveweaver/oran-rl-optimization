@@ -1,0 +1,12 @@
+{
+  "steps": 5000,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "base_stations": 7,
+  "windows": 43161
+}
