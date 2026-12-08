@@ -1,0 +1,8 @@
+{
+  "windows": 43161,
+  "min_windows_per_action": 356,
+  "median_embb_mbps": 3.646,
+  "median_mtc_mbps": 0.12,
+  "median_urllc_mbps": 0.241,
+  "share_windows_urllc_delay_zero": 0.976
+}

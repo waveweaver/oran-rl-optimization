@@ -1,0 +1,86 @@
+{
+  "tr": "tr10",
+  "iterations": 300,
+  "seed": 0,
+  "agent_input": "three encoder outputs, then the PRB input",
+  "actions": "0 = round robin, 1 = waterfilling, 2 = proportional fair",
+  "slices": {
+    "embb": {
+      "released": {
+        "agent_input_mean": [
+          288.925,
+          386.254,
+          1066.579,
+          516.14
+        ],
+        "action_counts": {
+          "1": 300
+        }
+      },
+      "corrected": {
+        "agent_input_mean": [
+          0.214,
+          1.103,
+          0.468,
+          6.0
+        ],
+        "action_counts": {
+          "1": 300
+        }
+      },
+      "agreement": 1.0
+    },
+    "mtc": {
+      "released": {
+        "agent_input_mean": [
+          74.889,
+          121.456,
+          423.549,
+          55.513
+        ],
+        "action_counts": {
+          "1": 293,
+          "2": 7
+        }
+      },
+      "corrected": {
+        "agent_input_mean": [
+          0.136,
+          0.167,
+          0.183,
+          2.0
+        ],
+        "action_counts": {
+          "1": 300
+        }
+      },
+      "agreement": 0.977
+    },
+    "urllc": {
+      "released": {
+        "agent_input_mean": [
+          21.883,
+          38.493,
+          183.73,
+          37.447
+        ],
+        "action_counts": {
+          "1": 154,
+          "2": 146
+        }
+      },
+      "corrected": {
+        "agent_input_mean": [
+          0.286,
+          0.298,
+          1.027,
+          6.0
+        ],
+        "action_counts": {
+          "1": 300
+        }
+      },
+      "agreement": 0.513
+    }
+  }
+}

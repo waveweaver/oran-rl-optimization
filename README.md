@@ -37,14 +37,16 @@ functions, loads their saved models, and feeds both versions the **same** sample
 | MTC | WF 293, PF 7 | WF 300 | 97.7% |
 | URLLC | WF 154, PF 146 | WF 300 | 51.3% |
 
-The encoder outputs show why. With the released indexing, the agents' input values are in
+The agents' inputs show why (`reports/results/released_agents_summary.json`). With the
+released indexing, the agents' input values are in
 the hundreds (mean encoder output for eMBB: 289, 386, 1067; PRB input 516). With the
 corrected input they are of order 1 (0.21, 1.10, 0.47; PRB input 6). The released URLLC
 agent therefore switches policy on noise in an input that is out of range. With the
 corrected input, all three agents pick waterfilling for every sample.
 
 The same holds for four other traffic configurations (100 iterations each,
-`reports/results/released_agents_tr*.csv`):
+`reports/results/released_agents_tr*.csv`; the initial RBGs are from the table in the COMMAG
+repository's README):
 
 | Configuration (initial RBGs eMBB/MTC/URLLC) | URLLC agent, as released | URLLC agent, corrected | MTC agent, same action |
 |---|---|---|---:|
@@ -75,7 +77,8 @@ What this does and does not show:
 ColO-RAN ran 28 RBG allocations × 3 scheduling policies (RR, WF, PF) on 7 base stations. Each
 of the 84 (allocation, policy) pairs is an *action*. The processed reports from
 [oran-kpi-analytics](https://github.com/waveweaver/oran-kpi-analytics) are cut into 30 s
-windows per base station: 43,161 windows, at least 356 per action.
+windows per base station: 43,161 windows, at least 356 per action
+(`reports/results/windows_summary.json`).
 
 At each step the controller picks an action. The environment returns a window drawn at random
 from those **measured with that action** on that base station, together with its reward:
@@ -92,7 +95,9 @@ slicing dataset supports, and the experiment shows what this means for RL agents
 
 ### Results
 
-7 base stations × 5 seeds × 5,000 decisions (30 s each). Regret is *expected* regret: the gap
+7 base stations × 5 seeds × 5,000 decisions (30 s each). The table is
+`reports/results/agents_summary.csv`, which aggregates the 35 runs per agent in
+`reports/results/agents.csv`. Regret is *expected* regret: the gap
 between the best action's mean reward (known from all the data) and the mean reward of the
 chosen action, summed over steps.
 
@@ -115,23 +120,48 @@ carries no information about the next reward.
 **The best configuration.** Under the default objective, every base station's best action
 gives eMBB 10 to 14 of the 17 RBGs (`reports/results/best_by_objective.csv`). Maximising
 eMBB throughput alone gives almost the same choice. The reason is in the data: MTC and URLLC
-traffic in ColO-RAN is light (median 0.12 and 0.24 Mbps per base station) and is served by
-any allocation, and the estimated URLLC delay is zero in 98% of windows. So the
+traffic in ColO-RAN is light (median 0.12 and 0.24 Mbps per base station over all 30 s
+windows) and is served by any allocation, and the estimated URLLC delay is zero in 98% of
+windows (`reports/results/windows_summary.json`). So the
 reward is dominated by eMBB, and with these traffic profiles slicing has little to trade off.
+
+## Where the numbers come from
+
+Part 1 runs in the authors' TF 2.3 environment (see [Reproduce](#reproduce)); `python` below is
+that environment's interpreter, and `../colosseum-oran-commag-dataset` is the COMMAG repository
+at commit 7331cd7. Part 2 needs the processed ColO-RAN reports from oran-kpi-analytics.
+
+| README section | Command | Output file |
+|---|---|---|
+| 1. Released vs corrected actions, `tr10` (table) | `python repro/run_released_agents.py --upstream ../colosseum-oran-commag-dataset --tr tr10 --iterations 300 --out reports/results/released_agents.csv --summary reports/results/released_agents_summary.json` | `reports/results/released_agents.csv` (counts and same-action share per slice) |
+| 1. Agent inputs (encoder outputs and PRB input) | same command | `reports/results/released_agents_summary.json` (`agent_input_mean`) |
+| 1. Four other configurations | `python repro/run_released_agents.py --upstream ../colosseum-oran-commag-dataset --tr trN --iterations 100 --out reports/results/released_agents_trN.csv`, for N = 0, 5, 13, 17 | `reports/results/released_agents_tr0.csv`, `_tr5.csv`, `_tr13.csv`, `_tr17.csv` |
+| 2. Environment: windows, minimum windows per action | `python -m oranrl.experiment` | `reports/results/windows_summary.json`, `reports/results/run_metadata.json` |
+| 2. Results table, including the fixed configuration | `python -m oranrl.experiment` | `reports/results/agents_summary.csv` (aggregated from `reports/results/agents.csv`) |
+| 2. The best configuration | `python -m oranrl.experiment` | `reports/results/best_by_objective.csv` (RBG split per base station), `reports/results/windows_summary.json` (median MTC / URLLC rate, share of windows with zero URLLC delay) |
+
+Counts and shares in the part 1 tables are tallies of the `action_released` and
+`action_corrected` columns (0 = RR, 1 = WF, 2 = PF). The dataset layout (28 allocations, 3
+policies, 7 base stations, 84 actions, 17 RBGs), the reward weights, the 88-dimensional
+observation (4 window features + one-hot of the 84 actions) and the run lengths are inputs set
+in the code and command lines, not results.
 
 ## Reproduce
 
 ```bash
 pip install -e ".[dev]"
 # ColO-RAN processed reports from oran-kpi-analytics must be in ../oran-kpi-analytics/data/processed
-python -m oranrl.experiment          # part 2: reports/results/agents.csv, best_by_objective.csv, figure
+python -m oranrl.experiment          # part 2: every reports/results/ file except released_agents*, and the figure
 pytest -q
 
 # Part 1 needs the authors' environment and the COMMAG repository (commit 7331cd7)
 uv venv --python 3.8 .venv-tf23
 uv pip install --python .venv-tf23 tensorflow==2.3.0 tf-agents==0.6.0 tensorflow-probability==0.11.1 "numpy<1.19" "pandas<1.2" gym==0.17.3 "protobuf<3.21"
-.venv-tf23/Scripts/python repro/run_released_agents.py --upstream ../colosseum-oran-commag-dataset
+.venv-tf23/bin/python repro/run_released_agents.py --upstream ../colosseum-oran-commag-dataset \
+  --summary reports/results/released_agents_summary.json
 ```
+
+On Windows, the interpreter is `.venv-tf23\Scripts\python` instead of `.venv-tf23/bin/python`.
 
 ## Layout
 
@@ -143,6 +173,12 @@ src/oranrl/experiment.py  the RL vs bandit experiment
 repro/                    running the released COMMAG agents as released and corrected
 tests/                    environment, reward, bandits, regret
 ```
+
+## Authorship
+
+Designed, built and maintained by Harsha Guntaka ([@waveweaver](https://github.com/waveweaver)).
+Upstream code, datasets and models are credited in [ATTRIBUTION.md](ATTRIBUTION.md); see also
+[CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## License
 

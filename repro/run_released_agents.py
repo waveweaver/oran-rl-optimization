@@ -18,6 +18,12 @@ training code and training data pipeline are not released.
 
 Usage (from the repository root, in the TF 2.3 environment):
   python repro/run_released_agents.py --upstream <path to colosseum-oran-commag-dataset>
+      [--tr tr10] [--iterations 300] [--out reports/results/released_agents.csv]
+      [--summary reports/results/released_agents_summary.json]
+
+--out gets one row per iteration and slice with both actions. --summary (optional) gets, per
+slice and version, the mean agent input (the three encoder outputs and the PRB input) and the
+action counts, which are otherwise only printed.
 """
 
 import argparse
@@ -45,6 +51,8 @@ def main():
     p.add_argument("--iterations", type=int, default=300)
     p.add_argument("--tr", default="tr10", help="slice_traffic/rome_static_close/<tr> to sample")
     p.add_argument("--out", default="reports/results/released_agents.csv")
+    p.add_argument("--summary", default=None,
+                   help="optional JSON file for mean agent inputs and action counts")
     a = p.parse_args()
     import tensorflow as tf
 
@@ -117,15 +125,29 @@ def main():
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     # Encoder inputs are derived from the GPL-3.0 dataset: summarised, not saved per row
     df.drop(columns=["obs_released", "obs_corrected"]).to_csv(a.out, index=False)
+    summary = {"tr": a.tr, "iterations": a.iterations, "seed": 0,
+               "agent_input": "three encoder outputs, then the PRB input",
+               "actions": "0 = round robin, 1 = waterfilling, 2 = proportional fair",
+               "slices": {}}
     for s, g in df.groupby("slice"):
+        entry = {}
         for mode in ("released", "corrected"):
             obs = np.array([json.loads(x) for x in g["obs_" + mode] if x != "null"])
             if len(obs):
                 print(s, mode, "agent input mean", obs.mean(0).round(3).tolist())
+            counts = g["action_" + mode].value_counts()
+            entry[mode] = {"agent_input_mean": obs.mean(0).round(3).tolist() if len(obs) else None,
+                           "action_counts": {str(int(k)): int(v) for k, v in counts.items()}}
+        entry["agreement"] = round(float((g.action_released == g.action_corrected).mean()), 3)
+        summary["slices"][s] = entry
     for s, g in df.groupby("slice"):
         print(s, "released actions", g.action_released.value_counts().to_dict(),
               "| corrected", g.action_corrected.value_counts().to_dict(),
               "| agreement", round(float((g.action_released == g.action_corrected).mean()), 3))
+    if a.summary:
+        os.makedirs(os.path.dirname(a.summary) or ".", exist_ok=True)
+        with open(a.summary, "w", newline="\n") as f:
+            f.write(json.dumps(summary, indent=2) + "\n")
 
 
 if __name__ == "__main__":

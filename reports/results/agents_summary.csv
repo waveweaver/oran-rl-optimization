@@ -1,0 +1,7 @@
+agent,runs,cum_regret_mean,cum_regret_sd,near_optimal_share_last_1000,share_runs_settled_on_best
+epsilon-greedy (0.1),35,484.481,125.034,0.851,0.514
+UCB1,35,575.993,63.294,0.743,0.514
+Thompson (Gaussian),35,241.155,41.423,0.922,0.743
+PPO,35,1250.63,233.238,0.686,0.486
+DQN,35,3608.547,1027.438,0.135,0.029
+"fixed middle configuration (tr13, PF)",7,6862.689,,,

@@ -20,6 +20,29 @@ the authors:
 
 Stable-Baselines3 (MIT) provides the PPO and DQN implementations.
 
+## Software
+
+No third-party code is copied. Libraries used (installed separately, not committed):
+
+| Library | Version | License | Used for |
+|---|---|---|---|
+| Python | 3.8.20 | PSF-2.0 | Part 1 environment |
+| [TensorFlow](https://github.com/tensorflow/tensorflow) | 2.3.0 | Apache-2.0 | Part 1: loading and running the released agents and encoder |
+| [TF-Agents](https://github.com/tensorflow/agents) | 0.6.0 | Apache-2.0 | Part 1 |
+| [TensorFlow Probability](https://github.com/tensorflow/probability) | 0.11.1 | Apache-2.0 | Part 1 |
+| [Gym](https://github.com/openai/gym) | 0.17.3 | MIT | Part 1 (imported by the upstream script) |
+| [NumPy](https://github.com/numpy/numpy), [pandas](https://github.com/pandas-dev/pandas) | 1.18.5, 1.1.5 (part 1); part 2 not recorded (>= 1.26, >= 2.2) | BSD-3-Clause | both parts |
+| [orankpi](https://github.com/waveweaver/oran-kpi-analytics) | v0.1.0 (pinned in `pyproject.toml`) | MIT | Part 2: processed ColO-RAN reports and the RBG configuration table |
+| [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) | not recorded (>= 2.3) | MIT | Part 2: PPO and DQN |
+| [Gymnasium](https://github.com/Farama-Foundation/Gymnasium) | not recorded (>= 0.29) | MIT | Part 2: replay environment API |
+| [PyTorch](https://github.com/pytorch/pytorch) | not recorded (>= 2.2) | BSD-3-Clause | Part 2: Stable-Baselines3 backend |
+| [DuckDB](https://github.com/duckdb/duckdb) | not recorded (>= 1.0) | MIT | Part 2: building the 30 s windows |
+| [PyArrow](https://github.com/apache/arrow) | not recorded (>= 15) | Apache-2.0 | Part 2: Parquet cache |
+| [Matplotlib](https://github.com/matplotlib/matplotlib) | not recorded (>= 3.8) | Matplotlib licence (BSD-style) | Part 2: figure |
+
+Part 1 versions are pinned by the README's `uv pip install` line; Python 3.8.20, NumPy 1.18.5
+and pandas 1.1.5 are what that line resolved to in the environment used for part 1.
+
 ## What is new in this repository
 
 * The side-by-side run of the released agents with and without the two input bugs in

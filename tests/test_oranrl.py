@@ -64,3 +64,16 @@ def test_bandits_find_the_best_action(kind):
 def test_regret_curve():
     mr = np.array([0.0, 1.0, 0.5])
     np.testing.assert_allclose(regret_curve(np.array([1, 0, 2]), mr), [0.0, 1.0, 1.5])
+
+
+def test_windows_summary():
+    import pandas as pd
+
+    from oranrl.experiment import windows_summary
+
+    win = pd.DataFrame({"action": [0, 0, 1], "embb_mbps": [1.0, 2.0, 3.0],
+                        "mtc_mbps": [0.1, 0.2, 0.3], "urllc_mbps": [0.2, 0.2, 0.4],
+                        "urllc_delay_ms": [0.0, 0.0, 5.0]})
+    s = windows_summary(win)
+    assert s["windows"] == 3 and s["min_windows_per_action"] == 1
+    assert s["median_mtc_mbps"] == 0.2 and s["share_windows_urllc_delay_zero"] == 0.667

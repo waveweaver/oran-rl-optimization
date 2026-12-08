@@ -31,11 +31,46 @@ def embb_only(df):
     return df.embb_mbps.to_numpy()
 
 
+def windows_summary(win: pd.DataFrame) -> dict:
+    """The traffic facts the README quotes, over all 30 s windows of all base stations."""
+    return {"windows": int(len(win)),
+            "min_windows_per_action": int(win.groupby("action").size().min()),
+            "median_embb_mbps": round(float(win.embb_mbps.median()), 3),
+            "median_mtc_mbps": round(float(win.mtc_mbps.median()), 3),
+            "median_urllc_mbps": round(float(win.urllc_mbps.median()), 3),
+            "share_windows_urllc_delay_zero": round(float((win.urllc_delay_ms == 0).mean()), 3)}
+
+
+def agents_summary(res: pd.DataFrame, steps: int = STEPS) -> pd.DataFrame:
+    """The README's agent table from agents.csv: mean and sample sd of cumulative regret over
+    the base station x seed runs, mean near-optimal share, share of runs whose most frequent
+    action in the last 1,000 steps is the best action, and the fixed middle configuration's
+    regret over the same number of steps (mean over base stations)."""
+    g = res.groupby("agent", sort=False)
+    out = pd.DataFrame({
+        "runs": g.size(),
+        "cum_regret_mean": g.cum_regret.mean(),
+        "cum_regret_sd": g.cum_regret.std(ddof=1),
+        "near_optimal_share_last_1000": g.near_optimal_share_last_1000.mean(),
+        "share_runs_settled_on_best": (res.settled_action == res.best_action).groupby(
+            res.agent, sort=False).mean()}).reset_index()
+    fixed = res.groupby("bs").default_regret_per_step.first().mean() * steps
+    fixed_row = {"agent": "fixed middle configuration (tr13, PF)", "runs": res.bs.nunique(),
+                 "cum_regret_mean": fixed}
+    return pd.concat([out, pd.DataFrame([fixed_row])], ignore_index=True).round(3)
+
+
+def write_windows_summary(win: pd.DataFrame, path: Path) -> None:
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(windows_summary(win), indent=2) + "\n")
+
+
 def main() -> None:
     out = Path("reports")
     (out / "results").mkdir(parents=True, exist_ok=True)
     (out / "figures").mkdir(parents=True, exist_ok=True)
     win = build(Path("../oran-kpi-analytics/data/processed"), Path("data/windows.parquet"))
+    write_windows_summary(win, out / "results" / "windows_summary.json")
     acts = action_table().set_index("action")
     rows, curves = [], {a: [] for a in AGENTS}
     for bs in sorted(win.bs.unique()):
@@ -62,6 +97,8 @@ def main() -> None:
             print(f"bs {bs} seed {seed} done", flush=True)
     res = pd.DataFrame(rows)
     res.to_csv(out / "results" / "agents.csv", index=False)
+    agents_summary(res).to_csv(out / "results" / "agents_summary.csv", index=False,
+                               lineterminator="\n")
 
     fig, ax = plt.subplots(figsize=(6.5, 4))
     for agent, cs in curves.items():
